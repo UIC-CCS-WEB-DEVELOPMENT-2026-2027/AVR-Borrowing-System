@@ -9,7 +9,6 @@ import { LoginPage } from '@/pages/LoginPage'
 import {
   BorrowFormPage,
   ConfirmationPage,
-  ScanPage,
 } from '@/pages/StudentPages'
 import {
   HistoryPage,
@@ -62,7 +61,7 @@ function RoutedApplication() {
       />
       <Route element={<ProtectedRoute allowedRoles={['student']} />}>
         <Route path="/home" element={<ShellPage page="home"><HomePage navigate={navigate} /></ShellPage>} />
-        <Route path="/scan" element={<ShellPage page="scan"><ScanPage navigate={navigate} /></ShellPage>} />
+        <Route path="/scan" element={<Navigate to="/borrow" replace />} />
         <Route path="/borrow" element={<ShellPage page="borrow"><BorrowFormPage navigate={navigate} /></ShellPage>} />
         <Route path="/return" element={<ShellPage page="return"><ReturnPage navigate={navigate} /></ShellPage>} />
       </Route>

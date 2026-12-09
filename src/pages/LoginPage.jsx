@@ -18,6 +18,7 @@ import { useAuth } from '@/context/useAuth'
 export function LoginPage({ onAuthenticated }) {
   const { login, register, isReady } = useAuth()
   const [mode, setMode] = useState('login')
+  const [registrationRole, setRegistrationRole] = useState('student')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -44,7 +45,7 @@ export function LoginPage({ onAuthenticated }) {
     setError('')
     try {
       const user = isRegistering
-        ? await register({ name, email, password })
+        ? await register({ name, email, password, role: registrationRole })
         : await login(email, password)
       onAuthenticated(user)
     } catch (authError) {
@@ -65,14 +66,20 @@ export function LoginPage({ onAuthenticated }) {
           <CardHeader className="auth-heading">
             <span className="auth-icon"><ShieldCheck size={20} /></span>
             <span className="eyebrow">UIC MEDIA CENTER</span>
-            <CardTitle>{isRegistering ? 'Create your student account' : 'Welcome back'}</CardTitle>
-            <p>{isRegistering ? 'Register with your school email to request equipment.' : 'Sign in to borrow equipment or manage the AVR desk.'}</p>
+            <CardTitle>{isRegistering ? `Create your ${registrationRole} account` : 'Welcome back'}</CardTitle>
+            <p>{isRegistering ? `Register as ${registrationRole} using your UIC school email.` : 'Sign in to borrow equipment or manage the AVR desk.'}</p>
           </CardHeader>
           <CardContent>
             <div className="auth-mode-switch" role="tablist" aria-label="Authentication">
               <button type="button" role="tab" aria-selected={!isRegistering} className={!isRegistering ? 'selected' : ''} onClick={() => selectMode('login')}>Sign in</button>
               <button type="button" role="tab" aria-selected={isRegistering} className={isRegistering ? 'selected' : ''} onClick={() => selectMode('register')}>Create account</button>
             </div>
+            {isRegistering && (
+              <div className="auth-mode-switch auth-role-switch" role="group" aria-label="Account type">
+                <button type="button" className={registrationRole === 'student' ? 'selected' : ''} aria-pressed={registrationRole === 'student'} onClick={() => setRegistrationRole('student')}>Student account</button>
+                <button type="button" className={registrationRole === 'staff' ? 'selected' : ''} aria-pressed={registrationRole === 'staff'} onClick={() => setRegistrationRole('staff')}>Staff account</button>
+              </div>
+            )}
             <form className="auth-form" onSubmit={submit}>
               {isRegistering && (
                 <div>
@@ -100,15 +107,15 @@ export function LoginPage({ onAuthenticated }) {
               )}
               {error && <p className="form-error auth-error" role="alert">{error}</p>}
               <Button type="submit" className="primary-action auth-submit" disabled={!isReady || isSubmitting}>
-                {isSubmitting ? 'Please wait...' : isRegistering ? 'Create student account' : 'Sign in securely'}
+                {isSubmitting ? 'Please wait...' : isRegistering ? `Create ${registrationRole} account` : 'Sign in securely'}
                 {!isSubmitting && <ArrowRight size={16} />}
               </Button>
             </form>
             <div className="auth-secure-note"><CheckCircle2 size={14} /> Your account is used to manage your equipment transactions.</div>
-            <div className="auth-demo">
+            {!isRegistering && <div className="auth-demo">
               <span className="demo-icon"><BadgeCheck size={16} /></span>
               <span><strong>Staff demo account</strong><small>staff@uic.edu.ph <i /> AVRstaff2026!</small></span>
-            </div>
+            </div>}
             <p className="auth-disclaimer">Demo authentication for this frontend only. Use a server-backed identity provider before production.</p>
           </CardContent>
         </Card>
