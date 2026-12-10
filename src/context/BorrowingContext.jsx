@@ -9,51 +9,14 @@ import {
 } from '@/lib/borrowRules'
 
 const initialEquipment = [
-  { id: 'AVR-CAM-01', name: 'Canon EOS R50 Camera Kit', category: 'Camera', location: 'AVR Storage', status: 'checked-out' },
+  { id: 'AVR-CAM-01', name: 'Canon EOS R50 Camera Kit', category: 'Camera', location: 'AVR Storage', status: 'available' },
   { id: 'AVR-AUD-02', name: 'Wireless Microphone Set', category: 'Audio', location: 'AVR Storage', status: 'available' },
-  { id: 'AVR-DIS-03', name: 'Epson PowerLite Projector', category: 'Display', location: 'AVR Storage', status: 'checked-out' },
+  { id: 'AVR-DIS-03', name: 'Epson PowerLite Projector', category: 'Display', location: 'AVR Storage', status: 'available' },
   { id: 'AVR-AUD-04', name: 'Portable PA Speaker', category: 'Audio', location: 'AVR Storage', status: 'available' },
   { id: 'AVR-CAM-05', name: 'DJI Osmo Mobile Gimbal', category: 'Camera', location: 'AVR Storage', status: 'available' },
   { id: 'AVR-LGT-06', name: 'LED Lighting Kit', category: 'Lighting', location: 'AVR Storage', status: 'maintenance' },
   { id: 'AVR-DIS-07', name: 'HDMI Capture Card', category: 'Display', location: 'AVR Storage', status: 'available' },
   { id: 'AVR-AUD-08', name: 'USB Audio Interface', category: 'Audio', location: 'AVR Storage', status: 'available' },
-]
-
-const dateFromHours = (hours) =>
-  new Date(Date.now() + hours * 60 * 60 * 1000).toISOString()
-
-const initialLoans = [
-  {
-    id: 'AVR-2026-0142',
-    equipmentId: 'AVR-CAM-01',
-    studentName: 'Mikaela Santos',
-    email: 'mikaela.santos@uic.edu.ph',
-    room: 'AVR 302',
-    borrowedAt: dateFromHours(-3),
-    returnAt: dateFromHours(4),
-  },
-  {
-    id: 'AVR-2026-0141',
-    equipmentId: 'AVR-DIS-03',
-    studentName: 'Joshua Reyes',
-    email: 'joshua.reyes@uic.edu.ph',
-    room: 'AVR 201',
-    borrowedAt: dateFromHours(-28),
-    returnAt: dateFromHours(-2),
-  },
-]
-
-const initialHistory = [
-  { id: 'H-004', loanId: 'AVR-2026-0138', equipmentName: 'Portable PA Speaker', studentName: 'Alyssa Cruz', email: 'alyssa.cruz@uic.edu.ph', room: 'AVR 104', action: 'Returned', timestamp: dateFromHours(-24) },
-  { id: 'H-003', loanId: 'AVR-2026-0137', equipmentName: 'Wireless Microphone Set', studentName: 'Noah Lim', email: 'noah.lim@uic.edu.ph', room: 'AVR 205', action: 'Borrowed', timestamp: dateFromHours(-36) },
-  { id: 'H-002', loanId: 'AVR-2026-0136', equipmentName: 'Canon EOS R50 Camera Kit', studentName: 'Bea Garcia', email: 'bea.garcia@uic.edu.ph', room: 'AVR 302', action: 'Returned', timestamp: dateFromHours(-54) },
-  { id: 'H-001', loanId: 'AVR-2026-0135', equipmentName: 'Epson PowerLite Projector', studentName: 'Ethan Flores', email: 'ethan.flores@uic.edu.ph', room: 'AVR 101', action: 'Borrowed', timestamp: dateFromHours(-72) },
-]
-
-const initialNotifications = [
-  { id: 'N-3', title: 'Overdue equipment', message: 'Epson PowerLite Projector is overdue for return.', time: dateFromHours(-2), kind: 'overdue', read: false },
-  { id: 'N-2', title: 'New borrowing request', message: 'Mikaela Santos borrowed a Canon EOS R50 Camera Kit.', time: dateFromHours(-3), kind: 'request', read: false },
-  { id: 'N-1', title: 'Item returned', message: 'Alyssa Cruz returned the Portable PA Speaker.', time: dateFromHours(-24), kind: 'return', read: true },
 ]
 
 const BORROWING_STATE_KEY = 'avr-borrowing-state'
@@ -104,25 +67,26 @@ function makeStudentName(email) {
 export function BorrowingProvider({ children }) {
   const [storedState] = useState(readBorrowingState)
   const [equipment, setEquipment] = useState(storedState?.equipment ?? initialEquipment)
-  const [activeLoans, setActiveLoans] = useState(storedState?.activeLoans ?? initialLoans.map(normalizeLoan))
-  const [history, setHistory] = useState(storedState?.history ?? initialHistory)
-  const [notifications, setNotifications] = useState(storedState?.notifications ?? initialNotifications)
-  const [studentEmail, setStudentEmail] = useState('')
-  const [studentId, setStudentId] = useState('')
+  const [activeLoans, setActiveLoans] = useState(storedState?.activeLoans ?? [])
+  const [history, setHistory] = useState(storedState?.history ?? [])
+  const [notifications, setNotifications] = useState(storedState?.notifications ?? [])
   const [confirmedLoanId, setConfirmedLoanId] = useState(null)
 
-  const validateEquipmentFields = ({ name, category, location }) => {
+  const validateEquipmentFields = ({ name, category, location, imageUrl }) => {
     if (![name, category, location].every((value) => typeof value === 'string' && value.trim())) {
       return { error: 'Name, category, and location are required.' }
+    }
+    if (imageUrl && (typeof imageUrl !== 'string' || !imageUrl.startsWith('data:image/'))) {
+      return { error: 'Choose a valid image file.' }
     }
     return null
   }
 
-  const addEquipment = ({ id, name, category, location }) => {
+  const addEquipment = ({ id, name, category, location, imageUrl }) => {
     if (typeof id !== 'string' || !id.trim()) {
       return { error: 'Asset ID is required.' }
     }
-    const fieldsError = validateEquipmentFields({ name, category, location })
+    const fieldsError = validateEquipmentFields({ name, category, location, imageUrl })
     if (fieldsError) return fieldsError
     if (equipment.some((item) => item.id.toLowerCase() === id.trim().toLowerCase())) {
       return { error: 'An equipment item with that asset ID already exists.' }
@@ -134,21 +98,28 @@ export function BorrowingProvider({ children }) {
         name: name.trim(),
         category: category.trim(),
         location: location.trim(),
+        ...(imageUrl ? { imageUrl } : {}),
         status: 'available',
       },
     ])
     return { ok: true }
   }
 
-  const updateEquipment = (id, { name, category, location }) => {
+  const updateEquipment = (id, { name, category, location, imageUrl }) => {
     const item = equipment.find((entry) => entry.id === id)
     if (!item) return { error: 'Equipment item was not found.' }
-    const fieldsError = validateEquipmentFields({ name, category, location })
+    const fieldsError = validateEquipmentFields({ name, category, location, imageUrl })
     if (fieldsError) return fieldsError
     setEquipment((current) =>
       current.map((entry) =>
         entry.id === id
-          ? { ...entry, name: name.trim(), category: category.trim(), location: location.trim() }
+          ? {
+            ...entry,
+            name: name.trim(),
+            category: category.trim(),
+            location: location.trim(),
+            imageUrl: imageUrl || undefined,
+          }
           : entry,
       ),
     )
@@ -170,14 +141,18 @@ export function BorrowingProvider({ children }) {
     return { ok: true }
   }
 
-  const borrowEquipment = ({ email, equipmentId, returnAt, room, name }) => {
-    const item = equipment.find((entry) => entry.id === equipmentId)
-    if (!item || item.status !== 'available') {
-      return { error: 'That equipment is no longer available. Choose another item.' }
+  const borrowEquipment = ({ email, equipmentIds, equipmentId, returnAt, room, name }) => {
+    const requestedIds = [...new Set(equipmentIds ?? (equipmentId ? [equipmentId] : []))]
+    if (requestedIds.length < 1 || requestedIds.length > MAX_ACTIVE_LOANS_PER_STUDENT) {
+      return { error: `Choose between 1 and ${MAX_ACTIVE_LOANS_PER_STUDENT} equipment items.` }
+    }
+    const items = requestedIds.map((id) => equipment.find((entry) => entry.id === id))
+    if (items.some((item) => !item || item.status !== 'available')) {
+      return { error: 'One or more items are no longer available. Review your selection.' }
     }
     const now = Date.now()
     const studentLoans = activeLoans.filter((loan) => loan.email === email)
-    if (studentLoans.length >= MAX_ACTIVE_LOANS_PER_STUDENT) {
+    if (studentLoans.length + requestedIds.length > MAX_ACTIVE_LOANS_PER_STUDENT) {
       return { error: `You can have at most ${MAX_ACTIVE_LOANS_PER_STUDENT} active loans at a time.` }
     }
     if (studentLoans.some((loan) => loan.status === 'checked-out' && new Date(loan.returnAt).getTime() < now)) {
@@ -211,64 +186,72 @@ export function BorrowingProvider({ children }) {
       return match ? Math.max(highest, Number(match[1])) : highest
     }, 0)
     let nextLoanNumber = highestLoanNumber + 1
-    let loanId = `AVR-${new Date().getFullYear()}-${String(nextLoanNumber).padStart(4, '0')}`
-    while (existingLoanIds.includes(loanId)) {
+    const requestId = window.crypto.randomUUID()
+    const timestamp = new Date(now).toISOString()
+    const loans = items.map((item) => {
+      let loanId = `AVR-${new Date(now).getFullYear()}-${String(nextLoanNumber).padStart(4, '0')}`
+      while (existingLoanIds.includes(loanId)) {
+        nextLoanNumber += 1
+        loanId = `AVR-${new Date(now).getFullYear()}-${String(nextLoanNumber).padStart(4, '0')}`
+      }
+      existingLoanIds.push(loanId)
       nextLoanNumber += 1
-      loanId = `AVR-${new Date().getFullYear()}-${String(nextLoanNumber).padStart(4, '0')}`
-    }
-    const loan = {
-      id: loanId,
-      equipmentId,
-      status: 'reserved',
-      studentName: name || makeStudentName(email),
-      email,
-      ...(studentId ? { studentId } : {}),
-      room,
-      createdAt: new Date(now).toISOString(),
-      borrowedAt: new Date().toISOString(),
-      returnAt: new Date(returnTimestamp).toISOString(),
-    }
+      return {
+        id: loanId,
+        requestId,
+        equipmentId: item.id,
+        status: 'reserved',
+        studentName: name || makeStudentName(email),
+        email,
+        room,
+        createdAt: timestamp,
+        borrowedAt: timestamp,
+        returnAt: new Date(returnTimestamp).toISOString(),
+      }
+    })
     setEquipment((current) =>
       current.map((entry) =>
-        entry.id === equipmentId ? { ...entry, status: 'reserved' } : entry,
+        requestedIds.includes(entry.id) ? { ...entry, status: 'reserved' } : entry,
       ),
     )
-    setActiveLoans((current) => [loan, ...current])
+    setActiveLoans((current) => [...loans, ...current])
     setHistory((current) => [
-      {
-        id: `H-${Date.now()}`,
+      ...loans.map((loan) => ({
+        id: `H-${window.crypto.randomUUID()}`,
         loanId: loan.id,
-        equipmentName: item.name,
+        equipmentName: equipment.find((item) => item.id === loan.equipmentId).name,
         studentName: loan.studentName,
         email,
         room,
         action: 'Reserved',
-        timestamp: loan.borrowedAt,
-      },
+        timestamp: timestamp,
+      })),
       ...current,
     ])
     setNotifications((current) => [
       {
-        id: `N-${Date.now()}`,
+        id: `N-${window.crypto.randomUUID()}`,
         title: 'New borrowing request',
-        message: `${loan.studentName} reserved ${item.name}.`,
-        time: loan.borrowedAt,
+        message: `${loans[0].studentName} reserved ${items.map((item) => item.name).join(' and ')}.`,
+        time: timestamp,
         kind: 'request',
         read: false,
       },
       ...current,
     ])
-    setStudentEmail(email)
-    setConfirmedLoanId(loan.id)
-    try {
-      window.sessionStorage.setItem(
-        `avr-confirmation-${loan.id}`,
-        JSON.stringify({ loan, equipment: item }),
-      )
-    } catch (error) {
-      console.error('Unable to save the AVR confirmation for this session.', error)
-    }
-    return { loanId: loan.id }
+    loans.forEach((loan) => {
+      const item = items.find((entry) => entry.id === loan.equipmentId)
+      try {
+        window.sessionStorage.setItem(
+          `avr-confirmation-${loan.id}`,
+          JSON.stringify({ loan, equipment: item }),
+        )
+      } catch (error) {
+        console.error('Unable to save the AVR confirmation for this session.', error)
+      }
+    })
+    setConfirmedLoanId(loans[0].id)
+    return { loanId: loans[0].id, loanIds: loans.map((loan) => loan.id) }
   }
 
   const releaseLoan = (loanId) => {
@@ -443,10 +426,6 @@ export function BorrowingProvider({ children }) {
     activeLoans,
     history,
     notifications,
-    studentEmail,
-    setStudentEmail,
-    studentId,
-    setStudentId,
     confirmedLoanId,
     addEquipment,
     updateEquipment,

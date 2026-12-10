@@ -12,11 +12,14 @@ import {
   Clock3,
   PackageCheck,
   Plus,
+  Printer,
+  QrCode,
   Search,
   ShieldAlert,
   Video,
 } from 'lucide-react'
 import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode'
+import { QRCodeSVG } from 'qrcode.react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -52,6 +55,7 @@ import {
 import { useBorrowing } from '@/context/useBorrowing'
 import { useAuth } from '@/context/useAuth'
 import { formatDateTime, formatLongDate, getLoanStatus, getStatusVariant } from '@/pages/pageUtils'
+import { getAssetIdFromQrValue, getEquipmentQrValue } from '@/lib/equipmentQr'
 
 function PageTitle({ eyebrow, title, description, action }) {
   return (
@@ -321,7 +325,7 @@ function PickupQrScanner({ onDecoded, onClose }) {
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Scan pickup code</DialogTitle>
-          <DialogDescription>Point the camera at the QR code on the student&apos;s confirmation page.</DialogDescription>
+          <DialogDescription>Scan the student&apos;s pickup code or the unique QR label on the equipment.</DialogDescription>
         </DialogHeader>
         <div id="pickup-qr-reader" />
         {cameraError && <p className="form-error" role="alert">{cameraError}</p>}
@@ -344,9 +348,20 @@ export function PickupsPage() {
 
   const findPickupCode = useCallback((inputCode) => {
     const code = inputCode.trim()
-    const loan = activeLoans.find((entry) => entry.id === code)
+    const equipmentId = getAssetIdFromQrValue(code)
+    const loan = equipmentId
+      ? activeLoans.find((entry) => entry.equipmentId === equipmentId)
+      : activeLoans.find((entry) => entry.id === code)
     setError('')
     if (!loan) {
+      if (equipmentId) {
+        const item = equipment.find((entry) => entry.id === equipmentId)
+        setError(item
+          ? `${item.id} (${item.name}) has no active reservation.`
+          : 'No equipment matches this QR code.')
+        setSelectedLoanId('')
+        return
+      }
       const previousAction = history.find((entry) => entry.loanId === code)?.action
       setError(previousAction === 'Picked up' || previousAction === 'Returned'
         ? 'This loan has already been released.'
@@ -362,7 +377,7 @@ export function PickupsPage() {
       return
     }
     setSelectedLoanId(loan.id)
-  }, [activeLoans, history])
+  }, [activeLoans, equipment, history])
 
   const findPickup = (event) => {
     event.preventDefault()
@@ -395,7 +410,7 @@ export function PickupsPage() {
 
   return (
     <div className="page-stack">
-      <PageTitle eyebrow="STAFF PORTAL / PICKUPS" title="Release equipment" description="Enter a pickup code to release a reservation to its borrower." />
+      <PageTitle eyebrow="STAFF PORTAL / PICKUPS" title="Release equipment" description="Scan an equipment QR label or enter a pickup code to find its reservation." />
       <Card className="data-card">
         <CardContent>
           <form className="form-actions" onSubmit={findPickup}>
@@ -446,22 +461,23 @@ export function InventoryPage() {
   const [status, setStatus] = useState('all')
   const [category, setCategory] = useState('all')
   const [dialogOpen, setDialogOpen] = useState(false)
+  const [qrEquipment, setQrEquipment] = useState(null)
   const [editingEquipment, setEditingEquipment] = useState(null)
-  const [formValues, setFormValues] = useState({ id: '', name: '', category: '', location: '' })
+  const [formValues, setFormValues] = useState({ id: '', name: '', category: '', location: '', imageUrl: '' })
   const [formError, setFormError] = useState('')
   const [statusError, setStatusError] = useState('')
   const categories = [...new Set(equipment.map((item) => item.category))]
 
   const openAddDialog = () => {
     setEditingEquipment(null)
-    setFormValues({ id: '', name: '', category: '', location: '' })
+    setFormValues({ id: '', name: '', category: '', location: '', imageUrl: '' })
     setFormError('')
     setDialogOpen(true)
   }
 
   const openEditDialog = (item) => {
     setEditingEquipment(item)
-    setFormValues({ id: item.id, name: item.name, category: item.category, location: item.location })
+    setFormValues({ id: item.id, name: item.name, category: item.category, location: item.location, imageUrl: item.imageUrl ?? '' })
     setFormError('')
     setDialogOpen(true)
   }
@@ -476,6 +492,30 @@ export function InventoryPage() {
       return
     }
     setDialogOpen(false)
+  }
+
+  const selectEquipmentImage = (event) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+    if (!file.type.startsWith('image/')) {
+      setFormError('Choose an image file.')
+      return
+    }
+    if (file.size > 1024 * 1024) {
+      setFormError('Choose an image smaller than 1 MB.')
+      return
+    }
+    const reader = new FileReader()
+    reader.onload = () => {
+      if (typeof reader.result !== 'string') {
+        setFormError('Unable to read the selected image.')
+        return
+      }
+      setFormValues((current) => ({ ...current, imageUrl: reader.result }))
+      setFormError('')
+    }
+    reader.onerror = () => setFormError('Unable to read the selected image.')
+    reader.readAsDataURL(file)
   }
 
   const changeEquipmentStatus = (id, nextStatus) => {
@@ -524,17 +564,18 @@ export function InventoryPage() {
         {statusError && <p className="form-error" role="alert">{statusError}</p>}
         {filteredEquipment.length ? (
           <Table>
-            <TableHeader><TableRow><TableHead>Equipment</TableHead><TableHead>Category</TableHead><TableHead>Location</TableHead><TableHead>Borrower</TableHead><TableHead>Status</TableHead><TableHead>Asset ID</TableHead><TableHead>Availability</TableHead><TableHead>Action</TableHead></TableRow></TableHeader>
+            <TableHeader><TableRow><TableHead>Equipment</TableHead><TableHead>Category</TableHead><TableHead>Location</TableHead><TableHead>Borrower</TableHead><TableHead>Status</TableHead><TableHead>Asset ID</TableHead><TableHead>Item QR</TableHead><TableHead>Availability</TableHead><TableHead>Action</TableHead></TableRow></TableHeader>
             <TableBody>
               {filteredEquipment.map((item) => {
                 const loan = activeLoans.find((entry) => entry.equipmentId === item.id)
                 const statusLabel = item.status === 'checked-out' ? 'Checked out' : item.status === 'reserved' ? 'Reserved' : item.status === 'maintenance' ? 'Maintenance' : 'Available'
                 return (
                   <TableRow key={item.id}>
-                    <TableCell><span className="equipment-cell"><span className={`equipment-icon equipment-${item.category.toLowerCase()}`}><Video size={17} /></span><span className="table-primary">{item.name}</span></span></TableCell>
+                    <TableCell><span className="equipment-cell">{item.imageUrl ? <img src={item.imageUrl} alt="" className="inventory-equipment-image" /> : <span className={`equipment-icon equipment-${item.category.toLowerCase()}`}><Video size={17} /></span>}<span className="table-primary">{item.name}</span></span></TableCell>
                     <TableCell>{item.category}</TableCell><TableCell>{item.location}</TableCell>
                     <TableCell>{loan ? <span className="table-primary">{loan.studentName}</span> : <span className="muted-cell">—</span>}</TableCell>
                     <TableCell><StatusBadge status={statusLabel} /></TableCell><TableCell className="asset-id">{item.id}</TableCell>
+                    <TableCell><Button variant="outline" size="sm" aria-label={`Show unique QR for ${item.id}`} onClick={() => setQrEquipment(item)}><QrCode size={14} /> QR</Button></TableCell>
                     <TableCell>
                       <Select
                         value={item.status === 'checked-out' || item.status === 'reserved' ? null : item.status}
@@ -584,12 +625,42 @@ export function InventoryPage() {
               <label className="field-label" htmlFor="equipment-location">Location</label>
               <Input id="equipment-location" value={formValues.location} onChange={(event) => setFormValues((current) => ({ ...current, location: event.target.value }))} />
             </div>
+            <div className="form-field">
+              <label className="field-label" htmlFor="equipment-image">Equipment photo <span>(optional)</span></label>
+              <Input id="equipment-image" type="file" accept="image/*" onChange={selectEquipmentImage} />
+              <span className="field-hint">Upload a JPG, PNG, or other image file up to 1 MB.</span>
+              {formValues.imageUrl && (
+                <div className="equipment-image-preview">
+                  <img src={formValues.imageUrl} alt="Equipment preview" />
+                  <Button type="button" variant="outline" size="sm" onClick={() => setFormValues((current) => ({ ...current, imageUrl: '' }))}>Remove photo</Button>
+                </div>
+              )}
+            </div>
             {formError && <p className="form-error" role="alert">{formError}</p>}
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
               <Button type="submit" className="primary-action">{editingEquipment ? 'Save changes' : 'Add equipment'}</Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={Boolean(qrEquipment)} onOpenChange={(open) => { if (!open) setQrEquipment(null) }}>
+        <DialogContent className="equipment-qr-dialog">
+          <DialogHeader>
+            <DialogTitle>Unique equipment QR code</DialogTitle>
+            <DialogDescription>This QR identifies this physical asset, not just its model. Scan it from Pickups to find its reservation.</DialogDescription>
+          </DialogHeader>
+          {qrEquipment && (
+            <div className="equipment-qr-content">
+              <QRCodeSVG value={getEquipmentQrValue(qrEquipment.id)} size={220} level="M" marginSize={2} title={`Equipment QR for ${qrEquipment.id}`} />
+              <strong>{qrEquipment.name}</strong>
+              <span>{qrEquipment.id}</span>
+            </div>
+          )}
+          <DialogFooter>
+            <Button type="button" onClick={() => window.print()}><Printer size={14} /> Print label</Button>
+            <Button type="button" variant="outline" onClick={() => setQrEquipment(null)}>Close</Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

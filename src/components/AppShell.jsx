@@ -28,7 +28,6 @@ const studentNavigation = [{
   heading: 'STUDENT',
   links: [
     { id: 'home', label: 'Home', icon: Home },
-    { id: 'scan', label: 'Scan student ID', icon: QrCode },
     { id: 'borrow', label: 'Borrow equipment', icon: ArrowDownToLine },
     { id: 'return', label: 'My borrowings', icon: ArrowLeftRight },
     { id: 'history', label: 'My borrowing history', icon: ClipboardList },
@@ -50,7 +49,6 @@ const staffNavigation = [{
 const pageLabels = {
   home: 'Home',
   login: 'Student access',
-  scan: 'Student ID scan',
   borrow: 'Borrow equipment',
   confirmation: 'Request confirmed',
   notifications: 'Notifications',

@@ -9,7 +9,6 @@ import {
   ClipboardCheck,
   Clock3,
   Plus,
-  ScanLine,
   Video,
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
@@ -23,17 +22,17 @@ import { formatDateTime, getLoanStatus, getStatusVariant } from '@/pages/pageUti
 const actions = [
   { title: 'Borrow equipment', description: 'Request cameras, audio, and more', icon: ArrowDownToLine, page: 'borrow', color: 'blue' },
   { title: 'Return an item', description: 'Check in your borrowed gear', icon: ClipboardCheck, page: 'return', color: 'green' },
-  { title: 'Scan student ID', description: 'Quick access with your ID', icon: ScanLine, page: 'scan', color: 'violet' },
 ]
 
 export function HomePage({ navigate }) {
   const { equipment, activeLoans, history } = useBorrowing()
   const { user } = useAuth()
-  const availableCount = equipment.filter((item) => item.status === 'available').length
-  const overdueCount = activeLoans.filter((loan) => getLoanStatus(loan) === 'Overdue').length
-  const checkedOutCount = activeLoans.filter((loan) => loan.status === 'checked-out').length
-  const reservedCount = activeLoans.filter((loan) => loan.status === 'reserved').length
   const ownLoans = activeLoans.filter((loan) => loan.email === user.email)
+  const ownHistory = history.filter((entry) => entry.email === user.email)
+  const availableCount = equipment.filter((item) => item.status === 'available').length
+  const overdueCount = ownLoans.filter((loan) => getLoanStatus(loan) === 'Overdue').length
+  const checkedOutCount = ownLoans.filter((loan) => loan.status === 'checked-out').length
+  const reservedCount = ownLoans.filter((loan) => loan.status === 'reserved').length
   const recentLoans = ownLoans.slice(0, 3)
 
   return (
@@ -92,7 +91,7 @@ export function HomePage({ navigate }) {
           <CardContent className="metric-content">
             <span className="metric-icon icon-green"><ClipboardCheck size={18} /></span>
             <span className="metric-label">Transactions</span>
-            <strong>{history.length.toString().padStart(2, '0')}</strong>
+            <strong>{ownHistory.length.toString().padStart(2, '0')}</strong>
             <span className="metric-note">Recorded this session</span>
           </CardContent>
         </Card>

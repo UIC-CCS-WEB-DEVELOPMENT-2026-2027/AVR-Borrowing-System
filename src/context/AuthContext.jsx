@@ -108,12 +108,15 @@ export function AuthProvider({ children }) {
     return nextSession.user
   }, [])
 
-  const register = useCallback(async ({ name, email, password }) => {
+  const register = useCallback(async ({ name, email, password, role = 'student' }) => {
     const normalizedEmail = email.trim().toLowerCase()
+    if (!['student', 'staff'].includes(role)) {
+      throw new Error('Choose a valid account type.')
+    }
     if (normalizedEmail.split('@')[1] !== ALLOWED_STUDENT_EMAIL_DOMAIN) {
       throw new Error('Use your @uic.edu.ph school email to create an account.')
     }
-    if (normalizedEmail === DEMO_STAFF.email) {
+    if (role === 'student' && normalizedEmail === DEMO_STAFF.email) {
       throw new Error('That staff email cannot be registered as a student.')
     }
     const accounts = readAccounts()
@@ -123,7 +126,7 @@ export function AuthProvider({ children }) {
     const account = {
       name: name.trim(),
       email: normalizedEmail,
-      role: 'student',
+      role,
       passwordHash: await hashPassword(password),
     }
     localStorage.setItem(ACCOUNTS_KEY, JSON.stringify([...accounts, account]))

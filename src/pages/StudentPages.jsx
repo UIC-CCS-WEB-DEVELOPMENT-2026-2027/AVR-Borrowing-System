@@ -4,13 +4,10 @@ import {
   ArrowRight,
   CalendarDays,
   Check,
-  CheckCircle2,
   ChevronRight,
   Clock3,
   Mail,
   MapPin,
-  QrCode,
-  ScanLine,
   ShieldCheck,
   Video,
 } from 'lucide-react'
@@ -19,19 +16,13 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 import { useBorrowing } from '@/context/useBorrowing'
 import { useAuth } from '@/context/useAuth'
 import { useParams } from 'react-router-dom'
 import {
   DESK_CLOSE_HOUR,
   DESK_OPEN_HOUR,
+  MAX_ACTIVE_LOANS_PER_STUDENT,
   MAX_LOAN_HOURS,
   MIN_LEAD_MINUTES,
 } from '@/lib/borrowRules'
@@ -48,7 +39,7 @@ function PageTitle({ eyebrow, title, description }) {
 }
 
 function StepIndicator({ current }) {
-  const steps = ['Your details', 'Scan ID', 'Choose equipment']
+  const steps = ['Your account', 'Choose equipment']
   return (
     <div className="steps-indicator">
       {steps.map((step, index) => (
@@ -62,56 +53,6 @@ function StepIndicator({ current }) {
   )
 }
 
-export function ScanPage({ navigate }) {
-  const { studentEmail, studentId, setStudentId } = useBorrowing()
-  const { user } = useAuth()
-  const [error, setError] = useState('')
-  const canContinue = Boolean(studentEmail || studentId.trim())
-
-  const continueToBorrow = () => {
-    if (!canContinue && !studentId.trim()) {
-      setError('Enter your school email or student ID to continue.')
-      return
-    }
-    if (studentId.trim()) setStudentId(studentId.trim())
-    navigate('borrow')
-  }
-
-  return (
-    <div className="student-page scan-page">
-      <div className="student-flow">
-        <StepIndicator current={1} />
-        <PageTitle
-          eyebrow="STUDENT CHECK-IN"
-          title="Verify your student ID."
-          description="Scan your ID barcode, or enter your details manually below."
-        />
-        <Card className="scan-card">
-          <CardContent>
-            <div className="camera-preview">
-              <div className="camera-grid" />
-              <div className="camera-frame"><span /><span /><span /><span /><ScanLine size={36} /></div>
-              <div className="camera-label"><span className="live-pulse" /> CAMERA PREVIEW</div>
-              <div className="camera-status">Camera preview placeholder</div>
-            </div>
-            <div className="camera-helper"><span className="helper-icon"><QrCode size={17} /></span><span><strong>Point your ID barcode at the frame</strong><small>For this demo, use the manual entry option below.</small></span></div>
-            <div className="form-divider"><span>OR ENTER MANUALLY</span></div>
-            <label className="field-label" htmlFor="student-id">Student ID or school email</label>
-            <Input id="student-id" placeholder={studentEmail || 'e.g. 2026-01234'} value={studentId} onChange={(event) => { setStudentId(event.target.value); setError('') }} onKeyDown={(event) => { if (event.key === 'Enter') continueToBorrow() }} />
-            {error && <p className="form-error">{error}</p>}
-            <div className="scan-card-actions">
-              <Button variant="outline" onClick={() => navigate('home')}><ArrowLeft size={15} /> Back</Button>
-              <Button className="primary-action" onClick={continueToBorrow} disabled={!canContinue}>Continue <ArrowRight size={16} /></Button>
-            </div>
-            {user?.email && <p className="verified-email"><CheckCircle2 size={14} /> Signed in as {user.email}</p>}
-          </CardContent>
-        </Card>
-        <button className="text-back" onClick={() => navigate('home')}><ArrowLeft size={15} /> Back to home</button>
-      </div>
-    </div>
-  )
-}
-
 function toLocalDateTime(value) {
   const date = new Date(value)
   date.setMinutes(date.getMinutes() - date.getTimezoneOffset())
@@ -119,51 +60,78 @@ function toLocalDateTime(value) {
 }
 
 export function BorrowFormPage({ navigate }) {
-  const { equipment, setStudentEmail, borrowEquipment } = useBorrowing()
+  const { equipment, activeLoans, borrowEquipment } = useBorrowing()
   const { user } = useAuth()
   const availableItems = equipment.filter((item) => item.status === 'available')
-  const email = user.email
-  const [equipmentId, setEquipmentId] = useState(availableItems[0]?.id ?? '')
+  const activeLoanCount = activeLoans.filter((loan) => loan.email === user.email).length
+  const remainingSlots = Math.max(0, MAX_ACTIVE_LOANS_PER_STUDENT - activeLoanCount)
+  const [equipmentIds, setEquipmentIds] = useState([])
   const [returnAt, setReturnAt] = useState(() => toLocalDateTime(Date.now() + 2 * 60 * 60 * 1000))
   const [minimumReturnAt] = useState(() => toLocalDateTime(Date.now() + MIN_LEAD_MINUTES * 60 * 1000))
   const [maximumReturnAt] = useState(() => toLocalDateTime(Date.now() + MAX_LOAN_HOURS * 60 * 60 * 1000))
   const [room, setRoom] = useState('')
   const [error, setError] = useState('')
 
+  const toggleEquipment = (id) => {
+    setError('')
+    setEquipmentIds((current) => {
+      if (current.includes(id)) return current.filter((selectedId) => selectedId !== id)
+      if (current.length >= remainingSlots) {
+        setError(`You can select up to ${remainingSlots} more item${remainingSlots === 1 ? '' : 's'}.`)
+        return current
+      }
+      return [...current, id]
+    })
+  }
+
   const submit = (event) => {
     event.preventDefault()
     if (!event.currentTarget.reportValidity()) return
-    const result = borrowEquipment({ email: user.email, name: user.name, equipmentId, returnAt, room: room.trim() })
+    const result = borrowEquipment({ email: user.email, name: user.name, equipmentIds, returnAt, room: room.trim() })
     if (result.error) {
       setError(result.error)
       return
     }
-    setStudentEmail(user.email)
     navigate(`confirmation/${result.loanId}`)
   }
 
   return (
     <div className="page-stack narrow-page">
-      <StepIndicator current={2} />
-      <PageTitle eyebrow="NEW BORROWING REQUEST" title="What do you need?" description="Tell us what you're borrowing and when you'll bring it back." />
+      <StepIndicator current={1} />
+      <PageTitle eyebrow="NEW BORROWING REQUEST" title="What do you need?" description="Your signed-in account details will be added to your borrowing record automatically." />
       <div className="borrow-layout">
         <Card className="form-card">
           <CardHeader><CardTitle>Request details</CardTitle><p>Fields marked with * are required.</p></CardHeader>
           <CardContent>
             <form className="stacked-form" onSubmit={submit}>
               <div className="form-field">
-                <label className="field-label" htmlFor="borrow-email">Student email <span>*</span></label>
-                <div className="input-with-icon"><Mail size={16} /><Input id="borrow-email" type="email" value={email} readOnly /></div>
+                <span className="field-label">Borrowing as</span>
+                <div className="input-with-icon"><Mail size={16} /><Input aria-label="Signed-in student name and email" type="text" value={`${user.name} · ${user.email}`} readOnly /></div>
               </div>
               <div className="form-field">
-                <label className="field-label">Equipment <span>*</span></label>
-                <Select value={equipmentId} onValueChange={setEquipmentId} required>
-                  <SelectTrigger className="full-select"><SelectValue placeholder="Select equipment" /></SelectTrigger>
-                  <SelectContent>
-                    {availableItems.map((item) => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+                <span className="field-label">Equipment <span>*</span></span>
+                <span className="field-hint">Select up to {remainingSlots} item{remainingSlots === 1 ? '' : 's'} ({MAX_ACTIVE_LOANS_PER_STUDENT} active items maximum per student).</span>
+                <div className="equipment-choice-list">
+                  {availableItems.map((item) => {
+                    const selected = equipmentIds.includes(item.id)
+                    return (
+                      <label className={`equipment-choice ${selected ? 'selected' : ''}`} key={item.id}>
+                        <input
+                          type="checkbox"
+                          checked={selected}
+                          disabled={!selected && equipmentIds.length >= remainingSlots}
+                          onChange={() => toggleEquipment(item.id)}
+                        />
+                        {item.imageUrl
+                          ? <img src={item.imageUrl} alt="" className="equipment-choice-image" />
+                          : <span className="equipment-choice-placeholder"><Video size={18} /></span>}
+                        <span className="equipment-choice-copy"><strong>{item.name}</strong><small>{item.id} · {item.category}</small></span>
+                      </label>
+                    )
+                  })}
+                </div>
                 {!availableItems.length && <span className="field-hint">No equipment is currently available to borrow.</span>}
+                {!remainingSlots && <span className="field-hint">You already have the maximum number of active items. Return an item before borrowing again.</span>}
               </div>
               <div className="form-field">
                 <label className="field-label" htmlFor="return-time">Expected return time <span>*</span></label>
@@ -178,7 +146,7 @@ export function BorrowFormPage({ navigate }) {
               {error && <p className="form-error">{error}</p>}
               <div className="form-actions">
                 <Button type="button" variant="outline" onClick={() => navigate('home')}>Cancel</Button>
-                <Button type="submit" className="primary-action" disabled={!availableItems.length || !equipmentId}>Confirm borrowing <ArrowRight size={16} /></Button>
+                <Button type="submit" className="primary-action" disabled={!equipmentIds.length || !availableItems.length || !remainingSlots}>Confirm borrowing ({equipmentIds.length} item{equipmentIds.length === 1 ? '' : 's'}) <ArrowRight size={16} /></Button>
               </div>
             </form>
           </CardContent>
@@ -234,6 +202,9 @@ export function ConfirmationPage({ navigate }) {
   const activeLoan = activeLoans.find((entry) => entry.id === loanId)
   const storedConfirmation = activeLoan ? null : readStoredConfirmation(loanId)
   const loan = activeLoan ?? storedConfirmation?.loan
+  const relatedLoans = activeLoan?.requestId
+    ? activeLoans.filter((entry) => entry.requestId === activeLoan.requestId)
+    : loan ? [loan] : []
   const authorized = loan && (user.role !== 'student' || loan.email === user.email)
   const item = equipment.find((entry) => entry.id === loan?.equipmentId) ?? storedConfirmation?.equipment
 
@@ -252,12 +223,12 @@ export function ConfirmationPage({ navigate }) {
         <span className="success-emblem"><Check size={25} /></span>
         <Badge className="confirmation-badge" variant="secondary">REQUEST CONFIRMED</Badge>
         <h1>You're all set, {loan.studentName.split(' ')[0]}.</h1>
-        <p>Your borrowing request is confirmed. Show this code at the AVR desk when collecting your equipment.</p>
+        <p>Your {relatedLoans.length > 1 ? 'items are' : 'item is'} reserved. Show the pickup code{relatedLoans.length > 1 ? 's' : ''} at the AVR desk when collecting your equipment.</p>
       </div>
       <Card className="confirmation-card">
         <div className="confirmation-summary">
           <div className="confirmation-equipment-icon"><Video size={25} /></div>
-          <div className="confirmation-equipment"><span>EQUIPMENT RESERVED</span><h2>{item?.name ?? 'Equipment'}</h2><small>{item?.id} <i /> AVR Media Center</small></div>
+          <div className="confirmation-equipment"><span>{relatedLoans.length > 1 ? `${relatedLoans.length} ITEMS RESERVED` : 'EQUIPMENT RESERVED'}</span><h2>{relatedLoans.map((entry) => equipment.find((equipmentItem) => equipmentItem.id === entry.equipmentId)?.name ?? (entry.id === loan.id ? item?.name : 'Equipment')).join(', ')}</h2><small>{relatedLoans.map((entry) => entry.equipmentId).join(', ')} <i /> AVR Media Center</small></div>
           <Badge className={`status-badge ${loan.status === 'reserved' ? 'status-neutral' : 'status-active'}`} variant="outline">
             {loan.status === 'reserved' ? 'Reserved: show this code at the desk' : 'Checked out'}
           </Badge>
@@ -268,8 +239,12 @@ export function ConfirmationPage({ navigate }) {
           <div><span>Return by</span><strong>{formatLongDate(loan.returnAt)}</strong></div>
         </div>
         <div className="confirmation-code-section">
-          <div className="code-copy"><span>YOUR PICKUP CODE</span><strong>{loan.id}</strong><small>Present this code to the AVR staff member.</small></div>
-          <div className="qr-frame"><QRCodeSVG value={loan.id} size={180} level="M" marginSize={2} /><span>SCAN AT THE AVR DESK</span></div>
+          {relatedLoans.map((entry) => (
+            <div className="code-copy" key={entry.id}><span>{relatedLoans.length > 1 ? entry.equipmentId : 'YOUR PICKUP CODE'}</span><strong>{entry.id}</strong><small>Present this code to the AVR staff member.</small></div>
+          ))}
+          {relatedLoans.map((entry) => (
+            <div className="qr-frame" key={`qr-${entry.id}`}><QRCodeSVG value={entry.id} size={180} level="M" marginSize={2} /><span>SCAN AT THE AVR DESK</span></div>
+          ))}
         </div>
       </Card>
       <div className="confirmation-footer-actions">
