@@ -2,13 +2,13 @@ import { useState } from 'react'
 import {
   ArrowRight,
   BadgeCheck,
+  Boxes,
   CheckCircle2,
   Eye,
   EyeOff,
   LockKeyhole,
   Mail,
   ShieldCheck,
-  Video,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -59,7 +59,7 @@ export function LoginPage({ onAuthenticated }) {
     <main className="auth-page">
       <div className="auth-card-wrap">
         <button className="auth-brand" type="button" aria-label="AVR Borrowing System">
-          <span className="brand-mark"><Video size={19} strokeWidth={2.4} /></span>
+          <span className="brand-mark"><Boxes size={19} strokeWidth={2.2} /></span>
           <span><strong>AVR<span>+</span></strong><small>Equipment desk</small></span>
         </button>
         <Card className="auth-card">
@@ -125,13 +125,15 @@ export function LoginPage({ onAuthenticated }) {
         <div className="auth-art-glow" />
         <div className="auth-art-orbit auth-art-orbit-one" />
         <div className="auth-art-orbit auth-art-orbit-two" />
-        <div className="auth-art-camera"><Video size={70} strokeWidth={1.25} /></div>
-        <span className="auth-art-tag auth-art-tag-one"><BadgeCheck size={15} /> CHECKED & READY</span>
-        <span className="auth-art-tag auth-art-tag-two"><LockKeyhole size={14} /> STUDENT ACCESS</span>
+        <div className="brand-mark auth-art-emblem">
+          <Boxes size={58} strokeWidth={2.2} />
+        </div>
+        <span className="auth-art-tag auth-art-tag-one"><Boxes size={15} /> AVR EQUIPMENTS</span>
+        <span className="auth-art-tag auth-art-tag-two"><LockKeyhole size={14} /> SECURE AVR ACCESS</span>
         <div className="auth-art-copy">
           <span className="eyebrow"><span className="live-pulse" /> THE AVR EQUIPMENT DESK</span>
-          <h1>Make room for<br />what you'll create.</h1>
-          <p>Find, borrow, and return the tools that bring your next idea to life.</p>
+          <h1>Borrow the right tools for your next production.</h1>
+          <p>Browse cameras, audio gear, and presentation equipment for your classes, events, and productions.</p>
         </div>
       </aside>
     </main>

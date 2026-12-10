@@ -78,7 +78,7 @@ export function AppShell({ page, navigate, children }) {
     <div className="app-frame">
       <aside className="sidebar">
         <button className="brand" onClick={() => navigate(isStaff ? 'dashboard' : 'home')} aria-label="Go to home">
-          <span className="brand-mark"><Video size={19} strokeWidth={2.4} /></span>
+          <span className="brand-mark"><Boxes size={19} strokeWidth={2.2} /></span>
           <span className="brand-copy">
             <strong>AVR<span>+</span></strong>
             <small>Equipment desk</small>
@@ -141,7 +141,7 @@ export function AppShell({ page, navigate, children }) {
       <div className="main-column">
         <header className="topbar">
           <div className="mobile-brand">
-            <span className="brand-mark"><Video size={18} /></span>
+            <span className="brand-mark"><Boxes size={18} /></span>
             <strong>AVR<span>+</span></strong>
           </div>
           <div className="breadcrumbs">

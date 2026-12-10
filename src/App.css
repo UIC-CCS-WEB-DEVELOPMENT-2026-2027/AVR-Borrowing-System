@@ -3456,20 +3456,16 @@ button {
   border-color: #d1e3d5;
 }
 
-.auth-art-camera {
+.auth-art-emblem {
   position: absolute;
   top: 31%;
   left: 50%;
   display: grid;
-  width: 135px;
-  height: 120px;
+  width: 108px;
+  height: 108px;
   place-items: center;
-  border: 1px solid #deebe0;
-  border-radius: 25px;
-  background: linear-gradient(145deg, #fff, #e9f3eb);
-  color: #3e8762;
-  box-shadow: 0 20px 45px #315d3d1d;
-  transform: translate(-50%, -50%) rotate(-7deg);
+  border-radius: 34px;
+  transform: translate(-50%, -50%);
 }
 
 .auth-art-tag {
@@ -3501,7 +3497,7 @@ button {
 .auth-art-copy {
   position: relative;
   z-index: 1;
-  max-width: 400px;
+  max-width: 470px;
   align-self: center;
 }
 
@@ -3515,7 +3511,7 @@ button {
 .auth-art-copy h1 {
   margin: 13px 0 10px;
   color: #294534;
-  font-size: clamp(30px, 4vw, 47px);
+  font-size: clamp(30px, 3.4vw, 42px);
   font-weight: 640;
   letter-spacing: -1.8px;
   line-height: 1.11;
