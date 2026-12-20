@@ -107,53 +107,6 @@ button {
   letter-spacing: .05px;
 }
 
-.workspace-switcher {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 29px;
-  padding: 10px 9px;
-  border: 1px solid #e8edea;
-  border-radius: 9px;
-  background: #fbfcfb;
-}
-
-.workspace-icon {
-  display: grid;
-  width: 31px;
-  height: 31px;
-  flex: 0 0 auto;
-  place-items: center;
-  border-radius: 8px;
-  background: #e9f4ee;
-  color: #16825c;
-}
-
-.workspace-switcher > span:nth-child(2) {
-  display: grid;
-  min-width: 0;
-  gap: 2px;
-}
-
-.workspace-switcher strong {
-  overflow: hidden;
-  color: #36433d;
-  font-size: 11px;
-  font-weight: 650;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.workspace-switcher small {
-  color: #919b96;
-  font-size: 10px;
-}
-
-.workspace-menu {
-  margin-left: auto;
-  color: #99a39f;
-}
-
 .side-navigation {
   overflow-y: auto;
   flex: 1;
@@ -481,16 +434,6 @@ button {
   padding: 34px 38px 46px;
 }
 
-.page-footer {
-  display: flex;
-  justify-content: space-between;
-  padding: 15px 38px 17px;
-  border-top: 1px solid #e9eeeb;
-  color: #8a9690;
-  font-size: 10px;
-}
-
-.page-footer i,
 .confirmation-equipment small i {
   display: inline-block;
   width: 3px;
@@ -2646,7 +2589,6 @@ button {
   }
 
   .brand-copy,
-  .workspace-switcher,
   .nav-heading,
   .nav-link > span,
   .sidebar-footer {
@@ -2826,14 +2768,6 @@ button {
 
   .page-content {
     padding: 22px 14px 29px;
-  }
-
-  .page-footer {
-    margin-bottom: 58px;
-    flex-direction: column;
-    gap: 5px;
-    padding: 12px 15px;
-    font-size: 9px;
   }
 
   .welcome-banner {

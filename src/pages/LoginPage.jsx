@@ -65,7 +65,7 @@ export function LoginPage({ onAuthenticated }) {
         <Card className="auth-card">
           <CardHeader className="auth-heading">
             <span className="auth-icon"><ShieldCheck size={20} /></span>
-            <span className="eyebrow">UIC MEDIA CENTER</span>
+            <span className="eyebrow">AVR BORROWING SYSTEM</span>
             <CardTitle>{isRegistering ? `Create your ${registrationRole} account` : 'Welcome back'}</CardTitle>
             <p>{isRegistering ? `Register as ${registrationRole} using your UIC school email.` : 'Sign in to borrow equipment or manage the AVR desk.'}</p>
           </CardHeader>

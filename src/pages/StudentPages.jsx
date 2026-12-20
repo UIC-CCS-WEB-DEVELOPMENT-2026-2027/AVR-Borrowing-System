@@ -228,7 +228,7 @@ export function ConfirmationPage({ navigate }) {
       <Card className="confirmation-card">
         <div className="confirmation-summary">
           <div className="confirmation-equipment-icon"><Video size={25} /></div>
-          <div className="confirmation-equipment"><span>{relatedLoans.length > 1 ? `${relatedLoans.length} ITEMS RESERVED` : 'EQUIPMENT RESERVED'}</span><h2>{relatedLoans.map((entry) => equipment.find((equipmentItem) => equipmentItem.id === entry.equipmentId)?.name ?? (entry.id === loan.id ? item?.name : 'Equipment')).join(', ')}</h2><small>{relatedLoans.map((entry) => entry.equipmentId).join(', ')} <i /> AVR Media Center</small></div>
+          <div className="confirmation-equipment"><span>{relatedLoans.length > 1 ? `${relatedLoans.length} ITEMS RESERVED` : 'EQUIPMENT RESERVED'}</span><h2>{relatedLoans.map((entry) => equipment.find((equipmentItem) => equipmentItem.id === entry.equipmentId)?.name ?? (entry.id === loan.id ? item?.name : 'Equipment')).join(', ')}</h2><small>{relatedLoans.map((entry) => entry.equipmentId).join(', ')} <i /> AVR Borrowing System</small></div>
           <Badge className={`status-badge ${loan.status === 'reserved' ? 'status-neutral' : 'status-active'}`} variant="outline">
             {loan.status === 'reserved' ? 'Reserved: show this code at the desk' : 'Checked out'}
           </Badge>

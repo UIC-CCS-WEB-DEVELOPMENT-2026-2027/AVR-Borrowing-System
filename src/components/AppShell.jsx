@@ -3,12 +3,10 @@ import {
   ArrowLeftRight,
   Bell,
   Boxes,
-  Camera,
   ClipboardList,
   Clock3,
   Home,
   LogOut,
-  Menu,
   QrCode,
   Search,
   Video,
@@ -84,12 +82,6 @@ export function AppShell({ page, navigate, children }) {
             <small>Equipment desk</small>
           </span>
         </button>
-
-        <div className="workspace-switcher">
-          <span className="workspace-icon"><Camera size={16} /></span>
-          <span><strong>UIC Media Center</strong><small>Borrowing portal</small></span>
-          <Menu size={15} className="workspace-menu" />
-        </div>
 
         <nav className="side-navigation" aria-label="Main navigation">
           {navigation.map((section) => (
@@ -173,10 +165,6 @@ export function AppShell({ page, navigate, children }) {
           </div>
         </header>
         <main className="page-content">{children}</main>
-        <footer className="page-footer">
-          <span>AVR Borrowing System</span>
-          <span>University of the Immaculate Conception <i /> Media Center</span>
-        </footer>
       </div>
     </div>
   )
